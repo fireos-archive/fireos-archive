@@ -2,7 +2,7 @@
   "private": true,
   "dependencies": {
     "fs-extra": "11.4.1",
-    "globby": "^16.2.4",
+    "globby": "^17.0.0",
     "liquidjs": "10.31.0"
   }
 }
