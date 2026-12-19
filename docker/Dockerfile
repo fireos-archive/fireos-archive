@@ -1,4 +1,4 @@
-FROM python:3.15.3-bookworm@sha256:99e7455b26dea69adf158157a7b7e30ae49556043aa4d3fbc3bbb512b0e5c31d
+FROM python:3.15.3-bookworm@sha256:f6b578a81339be05fd6504ae36ab29caa1814fea8db4f7363b1a27ce6864559f
 
 LABEL io.whalebrew.name=fireos-version
 LABEL io.whalebrew.config.environment=["GITHUB_ACTIONS"]
