@@ -1,4 +1,6 @@
 #!/bin/bash
+# Amazon blocks non-browser User-Agents (HTTP 503), so mimic a desktop browser.
+USER_AGENT='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
 if [[ -z ${GITHUB_ACTIONS:+x} ]]; then
   set -euo pipefail
 else
@@ -22,7 +24,23 @@ shopt -s nullglob
     exit 1
   fi
 
-  FILE_URL=$(curl -Ls -o "${TMP_DIR}/update.bin" -w '%{url_effective}' "${INPUT_FILE_URL}")
+  HTTP_CODE=000
+  read -r HTTP_CODE FILE_URL <<< "$(curl -Ls -A "${USER_AGENT}" -o "${TMP_DIR}/update.bin" -w '%{http_code} %{url_effective}' "${INPUT_FILE_URL}")"
+  case "${HTTP_CODE}" in
+    2??) : ;;
+    4??)
+      echo "Warning: update is not available (HTTP ${HTTP_CODE}): ${INPUT_FILE_URL}" >&2
+      exit 2
+      ;;
+    *)
+      echo "Error: failed to download update (HTTP ${HTTP_CODE}): ${INPUT_FILE_URL}" >&2
+      exit 1
+      ;;
+  esac
+  if ! unzip -l "${TMP_DIR}/update.bin" > /dev/null 2>&1; then
+    echo "Warning: downloaded file is not a zip archive: ${FILE_URL}" >&2
+    exit 2
+  fi
   unzip -q -d "${TMP_DIR}/update" -o "${TMP_DIR}/update.bin"
 
   if [[ -f "${TMP_DIR}/update/system.new.dat.br" ]]; then

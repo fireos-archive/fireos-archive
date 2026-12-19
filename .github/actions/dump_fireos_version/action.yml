@@ -34,16 +34,24 @@ runs:
           docker run --rm -e GITHUB_ACTIONS=${GITHUB_ACTIONS} fireos-version:latest -u "${INPUT_URL}" >> "${GITHUB_OUTPUT}" && :
           EXIT_CODE=$?
           [[ $EXIT_CODE -eq 0 ]] && break
+          [[ $EXIT_CODE -eq 2 ]] && break
           sleep 10
         done
+        if [[ $EXIT_CODE -eq 2 ]]; then
+          echo "::warning::No update is available for ${INPUT_URL}; skipping."
+          exit 0
+        fi
         exit $EXIT_CODE
     - name: Output to file
+      if: steps.fireos-version.outputs.result != ''
       shell: bash -euxo pipefail {0}
       env:
         INPUT_JSON: ${{ steps.fireos-version.outputs.result }}
-        OUTPUT_FILE: ${{ github.workspace }}/data/${{ inputs.device-slug }}/${{ inputs.device-slug }}_${{ fromJSON(steps.fireos-version.outputs.result).os_version }}.json
+        DEVICE_SLUG: ${{ inputs.device-slug }}
       run: |
-        mkdir -p $(dirname "${OUTPUT_FILE}")
+        OS_VERSION=$(jq -r .os_version <<< "${INPUT_JSON}")
+        OUTPUT_FILE="${GITHUB_WORKSPACE}/data/${DEVICE_SLUG}/${DEVICE_SLUG}_${OS_VERSION}.json"
+        mkdir -p "$(dirname "${OUTPUT_FILE}")"
         echo "${INPUT_JSON}" | jq -r --sort-keys . | tee "${OUTPUT_FILE}"
     - name: Create Pull Request
       id: pull-request
